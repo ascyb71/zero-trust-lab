@@ -1,0 +1,43 @@
+version: '3.8'
+
+services:
+  # The Database for Keycloak
+  postgres:
+    image: postgres:16
+    container_name: keycloak_db
+    hostname: postgres
+    volumes:
+      - ./data/postgresql:/var/lib/postgresql/data
+    environment:
+      POSTGRES_DB: keycloak
+      POSTGRES_USER: keycloak_admin
+      POSTGRES_PASSWORD: securepassword
+    networks:
+      - iam_network
+
+  # The Identity Provider (Keycloak)
+  keycloak:
+    image: quay.io/keycloak/keycloak:latest
+    container_name: keycloak_server
+    # Tell Keycloak to save JSON logs to a file instead of a network stream
+    command: start-dev --log="console" --log-level=INFO,org.keycloak.events:debug
+    environment:
+      KC_DB: postgres
+      KC_DB_URL: jdbc:postgresql://postgres/keycloak
+      KC_DB_USERNAME: keycloak_admin
+      KC_DB_PASSWORD: securepassword
+      KC_BOOTSTRAP_ADMIN_USERNAME: admin
+      KC_BOOTSTRAP_ADMIN_PASSWORD: adminpassword
+    ports:
+      - "8081:8080"
+    volumes:
+      # This links a local 'logs' folder on your machine directly to Keycloak
+      - ./logs:/opt/keycloak/logs
+    depends_on:
+      - postgres
+    networks:
+      - iam_network
+
+networks:
+  iam_network:
+    driver: bridge
